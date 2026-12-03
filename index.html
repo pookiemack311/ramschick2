@@ -5,18 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RAM'S Chick</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#10222e">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-maskable-512.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RAM'S Chick">
 <style>
-:root{--bg:#eef2f4;--card:#fff;--tx:#10222e;--mut:#5d7080;--ac:#0f766e;--acx:#fff;--bd:#d5dde2;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1a22;--card:#16262f;--tx:#e8f0f4;--mut:#8ea3b1;--ac:#2dd4bf;--acx:#06201d;--bd:#28404d;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+:root{--bg:#0a0a0a;--card:#161616;--tx:#f5f5f5;--mut:#a3a3a3;--ac:#e8201c;--acx:#fff;--bd:#2c2c2c;--ok:#4ade80;--bad:#ff7a7a;--warn:#fbbf24;--fh:"Cooper Black","Rockwell Extra Bold","Arial Rounded MT Bold",Georgia,"Times New Roman",serif;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
-header{background:var(--tx);color:var(--bg);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{background:#000;color:#fff;border-bottom:3px solid var(--ac);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 header h1{font-size:17px;margin:0 12px 0 0}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:none;border:0;color:inherit;padding:7px 13px;border-radius:6px;font:inherit;cursor:pointer;opacity:.75}
@@ -69,6 +68,9 @@ dialog::backdrop{background:#0008}
 .rc{background:#fff;color:#111;padding:10px;border:1px solid var(--bd);font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:auto;margin:0 0 12px;white-space:pre}
 @media print{body>*:not(#rcp){display:none!important}#rcp{display:block;white-space:pre;font-family:monospace;color:#000;background:#fff;font-size:11px}@page{margin:2mm}}
 #login{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+h1,h2,.stats b,.tot,.app b{font-family:var(--fh);font-weight:800}
+#login{background:#000}
+#login .card{border-top:3px solid var(--ac)}
 </style>
 </head>
 <body>
@@ -83,7 +85,7 @@ dialog::backdrop{background:#0008}
 <label>Nama pengguna</label><input id="lu" autocomplete="username" autocapitalize="off" style="width:100%" onkeydown="if(event.key==='Enter')$('#lp').focus()">
 <label>Password</label><input id="lp" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')doLogin()">
 <div id="lerr" class="out" style="min-height:22px;margin:8px 0"></div><button class="b" style="width:100%" onclick="doLogin()">Masuk</button>
-<p style="text-align:center;margin:14px 0 0"><a href="#" onclick="syncDialog();return false" style="color:var(--ac)">Hubungkan ke toko (sinkronisasi)</a></p></div></div>
+<p style="text-align:center;margin:14px 0 0"><a href="#" onclick="syncDialog();return false" style="color:#ff6b63">Hubungkan ke toko (sinkronisasi)</a></p></div></div>
 <main id="view"></main>
 <dialog id="dlg"></dialog>
 
@@ -617,9 +619,18 @@ async function sha(t) {
 const hashPw = (salt, pw) => sha(salt + '|' + pw);
 async function mkUser(name, user, role, pw) { const salt = uid() + uid(); return {id:uid(), name, user, role, salt, hash:await hashPw(salt, pw), def:true}; }
 function boot() { $('#login').style.display = me ? 'none' : 'flex'; app = null; tab = null; render(); if (!me) setTimeout(() => $('#lu').focus(), 50); }
+async function tryLogin(u, p) { const usr = db.users.find(x => x.user.toLowerCase() === u); return usr && await hashPw(usr.salt, p) === usr.hash ? usr : null; }
+async function pullUsers() {
+  try {
+    const r = await (await fetch(base() + '/users.json')).json();
+    if (r && Object.keys(r).length) { db.users = Object.keys(r).map(id => Object.assign({}, r[id], {id})); last.users = {}; db.users.forEach(x => last.users[x.id] = hash(x)); persist(); persistLast(); }
+  } catch (e) {}
+}
 async function doLogin() {
-  const u = $('#lu').value.trim().toLowerCase(), p = $('#lp').value, usr = db.users.find(x => x.user.toLowerCase() === u);
-  if (usr && await hashPw(usr.salt, p) === usr.hash) { me = usr; localStorage.setItem(SESSION, usr.id); $('#lp').value = ''; $('#lerr').textContent = ''; boot(); }
+  const u = $('#lu').value.trim().toLowerCase(), p = $('#lp').value;
+  let usr = await tryLogin(u, p);
+  if (!usr && sy && navigator.onLine) { $('#lerr').textContent = 'Memeriksa akun di toko...'; await pullUsers(); usr = await tryLogin(u, p); }
+  if (usr) { me = usr; localStorage.setItem(SESSION, usr.id); $('#lp').value = ''; $('#lerr').textContent = ''; boot(); }
   else $('#lerr').textContent = 'Nama pengguna atau password salah';
 }
 function logout() { me = null; cart = {}; cartCust = ''; localStorage.removeItem(SESSION); boot(); }
@@ -629,7 +640,8 @@ function vAkun() {
     <label>Nama pengguna (untuk login)</label><input id="a${k}u" value="${esc(u.user)}" autocapitalize="off" style="width:100%">
     <label>Password baru (kosongkan jika tidak diganti)</label><input id="a${k}p" type="password" autocomplete="new-password" style="width:100%">
     <div style="margin-top:14px"><button class="b" onclick="saveAkun(${k})">Simpan</button></div></div>`).join('')}</div>
-    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer.</p>`;
+    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer.</p>
+    <p class="mut">${sy ? 'Nama pengguna dan password otomatis sama di semua perangkat yang tersambung. Perubahan di sini langsung berlaku di perangkat lain.' : 'Aktifkan Sinkronisasi agar nama pengguna dan password sama di semua perangkat.'}</p>`;
 }
 async function saveAkun(k) {
   const u = db.users[k], name = $(`#a${k}n`).value.trim(), user = $(`#a${k}u`).value.trim(), pw = $(`#a${k}p`).value;
@@ -702,6 +714,7 @@ function exportXlsx() {
 const SYNC_KEY = 'ramschick_sync', LAST_KEY = 'ramschick_last', COLS = ['ing','prod','tx','exp','cust','opp','kas','users'];
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 let sy = rd(SYNC_KEY, null), last = rd(LAST_KEY, {}), R = {}, es = null, pushing = false, again = false, mergeT = null, hold = 0, pend = false, synState = 'off';
+const pristine = () => db.users.every(u => u.def) && !db.tx.length && !db.exp.length && !db.cust.length && !db.kas.length;
 const clone = o => JSON.parse(JSON.stringify(o));
 const persistLast = () => { try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch (e) {} };
 const empty = v => v === undefined || (v && typeof v === 'object' && Object.keys(v).length === 0);
@@ -813,7 +826,7 @@ async function syncStart() {
       if (!res.ok) throw new Error('Database menolak akses (HTTP ' + res.status + '). Periksa Rules dan alamatnya.');
       const r = await res.json();
       if (r && Object.keys(r).length) {
-        if (!confirm('Toko ini sudah punya data. Data di perangkat ini akan DIGANTI dengan data toko. Lanjutkan?')) { sy = null; localStorage.removeItem(SYNC_KEY); setSync('off'); return; }
+        if (!pristine() && !confirm('Toko ini sudah punya data. Data di perangkat ini akan DIGANTI dengan data toko. Lanjutkan?')) { sy = null; localStorage.removeItem(SYNC_KEY); setSync('off'); return; }
         R = r; last = {};
         COLS.forEach(c => { db[c] = Object.keys(R[c] || {}).map(id => norm(c, Object.assign({}, R[c][id], {id}))); last[c] = {}; db[c].forEach(x => last[c][x.id] = c === 'ing' ? clone(x) : hash(x)); });
         db.tx.sort((a, b) => b.time - a.time);
@@ -842,6 +855,21 @@ function saveSync() {
   sy = {url, code, joined:same ? sy.joined : ''}; localStorage.setItem(SYNC_KEY, JSON.stringify(sy));
   $('#dlg').close(); syncStart();
 }
+const b64u = t => btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = t => atob(t.replace(/-/g, '+').replace(/_/g, '/'));
+function setupLink() { return location.href.split('#')[0] + '#sync=' + b64u(sy.url + '|' + sy.code); }
+function copyLink() {
+  const l = setupLink();
+  (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('Tautan disalin'), () => prompt('Salin tautan ini:', l));
+}
+function applyLink() {
+  const m = location.hash.match(/#sync=([A-Za-z0-9_\-]+)/); if (!m) return;
+  try {
+    const [url, code] = unb64u(m[1]).split('|');
+    if (/^https:\/\//.test(url) && code && code.length >= 16 && !(sy && sy.url === url && sy.code === code)) { sy = {url, code, joined:''}; localStorage.setItem(SYNC_KEY, JSON.stringify(sy)); }
+  } catch (e) {}
+  history.replaceState(null, '', location.href.split('#')[0]);
+}
 function stopSync() { stopStream(); sy = null; last = {}; localStorage.removeItem(SYNC_KEY); persistLast(); setSync('off'); $('#dlg').close(); render(); toast('Sinkronisasi diputus'); }
 function vSync() {
   const st = {off:'Belum terhubung', live:'Terhubung (live)', sync:'Menyinkronkan...', err:'Tertunda, akan dicoba lagi', 'off-line':'Offline, perubahan dikirim saat online'}[synState];
@@ -849,7 +877,8 @@ function vSync() {
   return `<h2>Sinkronisasi live</h2><div class="pos" style="grid-template-columns:1fr 1fr"><div class="card">
     <p style="margin-top:0">Status: <b>${st}</b></p>
     ${sy ? `<label>Kode toko (isi sama di semua perangkat)</label><input readonly value="${esc(sy.code)}" onclick="this.select()" style="width:100%">` : ''}
-    <div style="margin-top:14px"><button class="b" onclick="syncDialog()">${sy ? 'Ubah sambungan' : 'Hubungkan'}</button></div>
+    <div class="row" style="margin-top:14px"><button class="b" onclick="syncDialog()">${sy ? 'Ubah sambungan' : 'Hubungkan'}</button>${sy ? '<button class="g" onclick="copyLink()">Salin tautan untuk perangkat lain</button>' : ''}</div>
+    ${sy ? '<p class="mut" style="margin:10px 0 0">Kirim tautan ini lewat WhatsApp ke HP atau laptop lain. Saat dibuka, perangkat itu tersambung ke toko otomatis tanpa mengisi alamat dan kode. Jaga tautannya: siapa pun yang memegangnya bisa mengakses data toko.</p>' : ''}
     <p class="mut" style="margin-top:14px">Data tetap disimpan di tiap perangkat, jadi aplikasi jalan offline. Perubahan yang dibuat saat offline dikirim otomatis begitu internet kembali. Stok dihitung dengan penambahan dan pengurangan, sehingga penjualan dari beberapa kasir berbarengan tidak saling menimpa.</p></div>
     <div class="card"><h2>Menyiapkan database (sekali saja)</h2>
     <ol style="padding-left:20px;margin:0 0 10px"><li>Buka console.firebase.google.com, login Google, klik Add project, matikan Google Analytics.</li>
@@ -948,6 +977,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     save();
   }
   me = db.users.find(u => u.id === localStorage.getItem(SESSION)) || null;
+  applyLink();
   boot();
   if (sy) syncStart();
 })();
