@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAM'S Chick</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10222e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RAM'S Chick">
+<style>
+:root{--bg:#eef2f4;--card:#fff;--tx:#10222e;--mut:#5d7080;--ac:#0f766e;--acx:#fff;--bd:#d5dde2;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a22;--card:#16262f;--tx:#e8f0f4;--mut:#8ea3b1;--ac:#2dd4bf;--acx:#06201d;--bd:#28404d;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{background:var(--tx);color:var(--bg);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:17px;margin:0 12px 0 0}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:inherit;padding:7px 13px;border-radius:6px;font:inherit;cursor:pointer;opacity:.75}
+nav button.on{background:var(--ac);color:var(--acx);opacity:1;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h2{font-size:18px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.pos{display:grid;grid-template-columns:1fr 340px;gap:16px}
+@media(max-width:800px){.pos{grid-template-columns:1fr!important}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.item:hover:not(:disabled){border-color:var(--ac)}
+.item:disabled{opacity:.45;cursor:not-allowed}
+.item b{display:block;margin-bottom:4px}
+.item small{color:var(--mut)}
+button.b{background:var(--ac);color:var(--acx);border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:none;color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+button.d{color:var(--bad)}
+button.g.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:7px 9px;max-width:100%}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--ok)}.low{color:var(--warn)}.out{color:var(--bad)}
+.mut{color:var(--mut)}
+.tot{font-size:22px;font-weight:700}
+dialog{border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);width:min(480px,94vw);padding:18px}
+dialog::backdrop{background:#0008}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.stats .card b{display:block;font-size:20px}
+.crumb{opacity:.6;margin:0 8px 0 4px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.app{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 14px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.app:hover{border-color:var(--ac)}
+.app .ic{display:block;font-size:34px;margin-bottom:6px}
+.app small{display:block;margin-top:3px}
+.badge{position:absolute;top:8px;right:8px;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 8px}
+.kboard{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px}
+.kcol{min-height:220px;background:rgba(128,128,128,.09);border-radius:8px;padding:8px}
+.kh{border-top:3px solid var(--mut);padding-top:6px}
+.kh.s2{border-color:var(--ac)}.kh.s3{border-color:var(--ok)}.kh.s4{border-color:var(--bad)}
+.kc{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:8px;cursor:grab}
+#rcp{display:none}
+.rc{background:#fff;color:#111;padding:10px;border:1px solid var(--bd);font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:auto;margin:0 0 12px;white-space:pre}
+@media print{body>*:not(#rcp){display:none!important}#rcp{display:block;white-space:pre;font-family:monospace;color:#000;background:#fff;font-size:11px}@page{margin:2mm}}
+#login{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="go(null)" style="cursor:pointer">RAM'S Chick</h1>
+  <nav id="nav"></nav>
+  <span id="syn" style="margin-left:auto;font-size:13px"></span>
+  <div id="who" class="row"></div>
+</header>
+<div id="login"><div class="card" style="width:min(360px,100%)">
+<h1 style="margin:0 0 4px;font-size:26px">RAM'S Chick</h1><p class="mut" style="margin:0 0 8px">Masuk untuk melanjutkan</p>
+<label>Nama pengguna</label><input id="lu" autocomplete="username" autocapitalize="off" style="width:100%" onkeydown="if(event.key==='Enter')$('#lp').focus()">
+<label>Password</label><input id="lp" type="password" autocomplete="current-password" style="width:100%" onkeydown="if(event.key==='Enter')doLogin()">
+<div id="lerr" class="out" style="min-height:22px;margin:8px 0"></div><button class="b" style="width:100%" onclick="doLogin()">Masuk</button>
+<p style="text-align:center;margin:14px 0 0"><a href="#" onclick="syncDialog();return false" style="color:var(--ac)">Hubungkan ke toko (sinkronisasi)</a></p></div></div>
+<main id="view"></main>
+<dialog id="dlg"></dialog>
+
+<script>
+const KEY = 'kasir_stok_db_v1';
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const num = n => (+(+n).toFixed(2)).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function seed() {
+  const k = uid(), s = uid(), m = uid(), p = uid(), sa = uid();
+  return {
+    ing: [
+      {id:k, name:'Kentang', unit:'gram', stock:5000, min:1000},
+      {id:s, name:'Steak ayam', unit:'pcs', stock:50, min:10},
+      {id:m, name:'Mix veggies', unit:'gram', stock:3000, min:500},
+      {id:sa, name:'Saus', unit:'gram', stock:2000, min:300},
+      {id:p, name:'Packaging', unit:'pcs', stock:100, min:20}
+    ],
+    prod: [
+      {id:uid(), name:'Chicken Steak Double', price:35000, recipe:[{ing:k,qty:70},{ing:s,qty:2},{ing:m,qty:50},{ing:sa,qty:30},{ing:p,qty:1}]},
+      {id:uid(), name:'Chicken Steak Single', price:25000, recipe:[{ing:k,qty:70},{ing:s,qty:1},{ing:m,qty:50},{ing:sa,qty:30},{ing:p,qty:1}]}
+    ],
+    tx: []
+  };
+}
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!db || !db.ing) db = seed();
+db.exp = db.exp || []; db.cust = db.cust || [];
+db.cfg = Object.assign({shop:"RAM'S Chick", addr:'', phone:'', foot:'Terima kasih sudah berbelanja!', w:32, auto:true}, db.cfg || {});
+if (db.cfg.shop === 'Nama Usaha Anda') db.cfg.shop = "RAM'S Chick"; db.opp = db.opp || []; db.kas = db.kas || [];
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Gagal menyimpan data'); } };
+let pt;
+const save = () => { persist(); if (sy) { clearTimeout(pt); pt = setTimeout(pushDiff, 400); } };
+const ingOf = id => db.ing.find(i => i.id === id);
+const toast = t => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2200); };
+
+let app = null, tab = null, cart = {}, ed = null, cartCust = '', me = null;
+const isOwner = () => me && me.role === 'owner';
+const APPS = [
+  {id:'jual', name:'Penjualan', ico:'🛒', menus:[['kasir','Kasir'],['riwayat','Riwayat']]},
+  {id:'inv', name:'Inventaris', ico:'📦', menus:[['stok','Stok bahan','o'],['produk','Produk & resep','o']]},
+  {id:'akun', name:'Akuntansi', ico:'💰', menus:[['pengeluaran','Pengeluaran','o'],['kas','Kas & saldo','o'],['laporan','Laporan','o']]},
+  {id:'crm', name:'CRM', ico:'🤝', menus:[['pipeline','Pipeline','o'],['pelanggan','Pelanggan']]},
+  {id:'set', name:'Pengaturan', ico:'⚙️', menus:[['printer','Struk & printer'],['akunu','Akun','o'],['sync','Sinkronisasi','o'],['data','Backup','o']]}
+];
+const VIEWS = {kasir:()=>vKasir(), riwayat:()=>vRiwayat(), stok:()=>vStok(), produk:()=>vProduk(), pengeluaran:()=>vExp(), laporan:()=>vLap(), pipeline:()=>vPipe(), pelanggan:()=>vPel(), data:()=>vData(), printer:()=>vPrn(), akunu:()=>vAkun(), kas:()=>vKas(), sync:()=>vSync()};
+const menusOf = a => a.menus.filter(m => isOwner() || m[2] !== 'o');
+function go(a, t) { app = a; tab = a ? (t || menusOf(APPS.find(x => x.id === a))[0][0]) : null; render(); }
+function render() {
+  $('#who').innerHTML = me ? `<span style="opacity:.8">${esc(me.name)} (${isOwner() ? 'Pemilik' : 'Kasir'})</span><button class="g" style="color:inherit;border-color:#8886" onclick="logout()">Keluar</button>` : '';
+  if (!me) return;
+  const A = APPS.find(x => x.id === app);
+  $('#nav').innerHTML = A ? `<button onclick="go(null)">⌂ Beranda</button><span class="crumb">${A.name}</span>` +
+    menusOf(A).map(m => `<button class="${tab === m[0] ? 'on' : ''}" onclick="tab='${m[0]}';render()">${m[1]}</button>`).join('') : '';
+  $('#view').innerHTML = A ? VIEWS[tab]() : vHome();
+}
+function vHome() {
+  const today = new Date().toDateString(), td = db.tx.filter(t => new Date(t.time).toDateString() === today);
+  const low = db.ing.filter(i => i.stock <= i.min).length, act = db.opp.filter(o => o.stage < 3);
+  const badge = isOwner() ? {inv:low, crm:act.length} : {};
+  const warn = isOwner() && db.users.some(u => u.def) ? `<div class="card low" style="margin-bottom:12px">Password bawaan masih dipakai. Ganti di Pengaturan &gt; Akun.</div>` : '';
+  return warn + (isOwner() ? `<div class="stats"><div class="card"><span class="mut">Penjualan hari ini</span><b>${rp(td.reduce((s, t) => s + t.total, 0))}</b></div>
+    <div class="card"><span class="mut">Bahan menipis atau habis</span><b class="${low ? 'low' : ''}">${low}</b></div>
+    <div class="card"><span class="mut">Peluang aktif</span><b>${act.length} (${rp(act.reduce((s, o) => s + o.value, 0))})</b></div>
+    <div class="card"><span class="mut">Saldo kas</span><b>${rp(saldoKas())}</b></div>
+    <div class="card"><span class="mut">Pelanggan</span><b>${db.cust.length}</b></div></div>` : '') +
+    `<div class="apps">${APPS.filter(a => menusOf(a).length).map(a => `<button class="app" onclick="go('${a.id}')">${badge[a.id] ? `<span class="badge">${badge[a.id]}</span>` : ''}
+    <span class="ic">${a.ico}</span><b>${a.name}</b><small class="mut">${menusOf(a).map(m => m[1]).join(', ')}</small></button>`).join('')}</div>`;
+}
+
+/* ---------- KASIR ---------- */
+function maxMake(p) {
+  let m = Infinity;
+  p.recipe.forEach(r => { const i = ingOf(r.ing); if (i && r.qty > 0) m = Math.min(m, Math.floor(i.stock / r.qty)); });
+  return m;
+}
+function vKasir() {
+  if (!db.prod.length) return '<div class="card">Belum ada menu.' + (isOwner() ? '<p><button class="b" onclick="editProd()">Tambah menu</button></p>' : ' Hubungi pemilik untuk menambahkan menu.') + '</div>';
+  const items = db.prod.map(p => {
+    const mx = maxMake(p), inCart = cart[p.id] || 0, left = mx - inCart;
+    return `<button class="item" ${left<=0?'disabled':''} onclick="addCart('${p.id}')">
+      <b>${esc(p.name)}</b>${rp(p.price)}<br><small>${mx===Infinity?'Tanpa resep':(left<=0?'Stok habis':'Bisa dibuat: '+left)}</small></button>`;
+  }).join('');
+  const ids = Object.keys(cart);
+  let total = 0;
+  const lines = ids.map(id => {
+    const p = db.prod.find(x => x.id === id), q = cart[id]; total += p.price * q;
+    return `<tr><td>${esc(p.name)}<br><small class="mut">${rp(p.price)}</small></td>
+      <td class="n"><button class="g" onclick="chg('${id}',-1)">−</button> ${q} <button class="g" onclick="chg('${id}',1)">+</button></td>
+      <td class="n">${rp(p.price*q)}</td></tr>`;
+  }).join('');
+  return `<div class="pos"><div><div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Pilih menu</h2>${isOwner() ? '<button class="g" onclick="editProd()">+ Tambah menu</button>' : ''}</div><div class="grid">${items}</div></div>
+    <div class="card"><h2>Pesanan</h2>
+    ${ids.length ? `<table>${lines}</table>
+      <div class="row" style="margin:14px 0"><span class="sp mut">Total</span><span class="tot">${rp(total)}</span></div>
+      <label>Pelanggan (opsional)</label><select style="width:100%" onchange="cartCust=this.value"><option value="">Umum</option>${db.cust.map(c => `<option value="${c.id}" ${c.id === cartCust ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <label>Uang diterima (opsional)</label><input id="paid" type="number" min="0" oninput="kembali(${total})" style="width:100%">
+      <div id="kmb" class="mut" style="margin:6px 0 12px"></div>
+      <div class="row"><button class="b sp" onclick="checkout()">Bayar &amp; kurangi stok</button><button class="g" onclick="cart={};render()">Kosongkan</button></div>`
+      : '<p class="mut">Ketuk menu di kiri untuk menambah pesanan.</p>'}
+    </div></div>`;
+}
+function kembali(total) {
+  const v = +$('#paid').value;
+  $('#kmb').textContent = v ? (v >= total ? 'Kembalian: ' + rp(v - total) : 'Kurang: ' + rp(total - v)) : '';
+}
+function addCart(id) { cart[id] = (cart[id] || 0) + 1; render(); }
+function chg(id, d) {
+  const p = db.prod.find(x => x.id === id);
+  const n = (cart[id] || 0) + d;
+  if (n <= 0) delete cart[id]; else if (n <= maxMake(p)) cart[id] = n; else toast('Stok bahan tidak cukup');
+  render();
+}
+function checkout() {
+  const used = {}, items = [];
+  let total = 0;
+  Object.keys(cart).forEach(id => {
+    const p = db.prod.find(x => x.id === id), q = cart[id];
+    items.push({pid:id, name:p.name, qty:q, price:p.price});
+    total += p.price * q;
+    p.recipe.forEach(r => used[r.ing] = (used[r.ing] || 0) + r.qty * q);
+  });
+  const short = Object.keys(used).filter(i => ingOf(i).stock < used[i]).map(i => ingOf(i).name);
+  if (short.length) { alert('Stok tidak cukup: ' + short.join(', ')); return; }
+  Object.keys(used).forEach(i => ingOf(i).stock = +(ingOf(i).stock - used[i]).toFixed(4));
+  const paid = +(($('#paid') || {}).value) || 0;
+  const tx = {id:uid(), time:Date.now(), items, total, used, cid:cartCust, paid, by:me ? me.name : ''}; db.tx.unshift(tx); cartCust = '';
+  save(); cart = {}; render(); toast('Transaksi tersimpan, stok sudah berkurang'); showReceipt(tx, true);
+}
+
+/* ---------- STOK ---------- */
+function status(i) { return i.stock <= 0 ? ['out','Habis'] : i.stock <= i.min ? ['low','Menipis'] : ['ok','Aman']; }
+function vStok() {
+  const rows = db.ing.map(i => { const s = status(i); return `<tr>
+    <td>${esc(i.name)}</td><td class="n">${num(i.stock)} ${esc(i.unit)}</td><td class="n mut">${num(i.min)}</td>
+    <td><span class="tag ${s[0]}">${s[1]}</span></td>
+    <td class="n"><button class="g" onclick="restock('${i.id}')">+ Stok</button>
+    <button class="g" onclick="editIng('${i.id}')">Ubah</button>
+    <button class="g d" onclick="delIng('${i.id}')">Hapus</button></td></tr>`; }).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Stok bahan</h2><button class="b" onclick="editIng()">Tambah bahan</button></div>
+    <div class="card" style="overflow:auto"><table><tr><th>Bahan</th><th class="n">Stok</th><th class="n">Batas minimum</th><th>Status</th><th></th></tr>${rows || '<tr><td colspan="5" class="mut">Belum ada bahan.</td></tr>'}</table></div>`;
+}
+function restock(id) {
+  const i = ingOf(id), v = parseFloat(prompt('Tambah stok ' + i.name + ' (' + i.unit + '):'));
+  if (!(v > 0)) return;
+  i.stock = +(i.stock + v).toFixed(4);
+  const c = parseFloat(prompt('Total biaya belanja (Rp). Isi 0 bila tidak ingin dicatat sebagai pengeluaran:'));
+  if (c > 0) db.exp.push({id:uid(), t:Date.now(), date:ymd(new Date()), cat:'Belanja bahan', note:'Restok ' + i.name + ' ' + v + ' ' + i.unit, amt:c});
+  save(); render(); toast(c > 0 ? 'Stok ditambah, pengeluaran tercatat' : 'Stok ditambah');
+}
+function editIng(id) {
+  const i = id ? ingOf(id) : {name:'', unit:'gram', stock:0, min:0};
+  $('#dlg').innerHTML = `<h2>${id ? 'Ubah' : 'Tambah'} bahan</h2>
+    <label>Nama bahan</label><input id="f1" value="${esc(i.name)}" style="width:100%">
+    <label>Satuan (gram, ml, pcs, ...)</label><input id="f2" value="${esc(i.unit)}" list="units" style="width:100%">
+    <datalist id="units"><option>gram<option>ml<option>pcs<option>porsi<option>lembar</datalist>
+    <label>Stok saat ini</label><input id="f3" type="number" min="0" step="any" value="${i.stock}" style="width:100%">
+    <label>Batas minimum (untuk peringatan)</label><input id="f4" type="number" min="0" step="any" value="${i.min}" style="width:100%">
+    <div class="row" style="margin-top:16px"><button class="b" onclick="saveIng('${id||''}')">Simpan</button><button class="g" onclick="$('#dlg').close()">Batal</button></div>`;
+  $('#dlg').showModal();
+}
+function saveIng(id) {
+  const name = $('#f1').value.trim(); if (!name) { toast('Nama bahan wajib diisi'); return; }
+  const o = {name, unit:$('#f2').value.trim() || 'pcs', stock:+$('#f3').value || 0, min:+$('#f4').value || 0};
+  if (id) Object.assign(ingOf(id), o); else db.ing.push({id:uid(), ...o});
+  save(); $('#dlg').close(); render();
+}
+function delIng(id) {
+  const used = db.prod.filter(p => p.recipe.some(r => r.ing === id)).map(p => p.name);
+  if (used.length) { alert('Bahan ini dipakai di resep: ' + used.join(', ') + '. Hapus dari resep dulu.'); return; }
+  if (confirm('Hapus bahan ini?')) { db.ing = db.ing.filter(i => i.id !== id); save(); render(); }
+}
+
+/* ---------- PRODUK ---------- */
+function vProduk() {
+  const rows = db.prod.map(p => `<tr><td><b>${esc(p.name)}</b><br><span class="mut">${rp(p.price)}</span></td>
+    <td>${p.recipe.map(r => { const i = ingOf(r.ing); return i ? `${esc(i.name)}: ${num(r.qty)} ${esc(i.unit)}` : ''; }).join('<br>') || '<span class="mut">Tanpa resep</span>'}</td>
+    <td class="n"><button class="g" onclick="editProd('${p.id}')">Ubah</button> <button class="g d" onclick="delProd('${p.id}')">Hapus</button></td></tr>`).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Produk &amp; resep</h2><button class="b" onclick="editProd()">Tambah produk</button></div>
+    <div class="card" style="overflow:auto"><table><tr><th>Produk</th><th>Isi (bahan yang terpakai per 1 porsi)</th><th></th></tr>${rows || '<tr><td colspan="3" class="mut">Belum ada produk.</td></tr>'}</table></div>`;
+}
+function editProd(id) {
+  const p = id ? db.prod.find(x => x.id === id) : {name:'', price:0, recipe:[]};
+  ed = {id, name:p.name, price:p.price, recipe:p.recipe.map(r => ({...r}))};
+  drawProd(); $('#dlg').showModal();
+}
+function drawProd() {
+  const opts = r => db.ing.map(i => `<option value="${i.id}" ${i.id===r.ing?'selected':''}>${esc(i.name)} (${esc(i.unit)})</option>`).join('');
+  $('#dlg').innerHTML = `<h2>${ed.id ? 'Ubah' : 'Tambah'} produk</h2>
+    <label>Nama produk</label><input id="p1" value="${esc(ed.name)}" style="width:100%">
+    <label>Harga jual (Rp)</label><input id="p2" type="number" min="0" value="${ed.price}" style="width:100%">
+    <label>Isi / bahan per 1 porsi</label>
+    ${ed.recipe.map((r, k) => `<div class="row" style="margin-bottom:6px"><select onchange="ed.recipe[${k}].ing=this.value" class="sp">${opts(r)}</select>
+      <input type="number" min="0" step="any" value="${r.qty}" style="width:90px" oninput="ed.recipe[${k}].qty=+this.value">
+      <button class="g d" onclick="keep();ed.recipe.splice(${k},1);drawProd()">✕</button></div>`).join('')}
+    <button class="g" onclick="keep();addRow()">Tambah bahan ke resep</button>
+    <div class="row" style="margin-top:16px"><button class="b" onclick="saveProd()">Simpan</button><button class="g" onclick="$('#dlg').close()">Batal</button></div>`;
+}
+function keep() { ed.name = $('#p1').value; ed.price = +$('#p2').value || 0; }
+function addRow() {
+  if (!db.ing.length) { toast('Tambah bahan dulu di tab Stok bahan'); return; }
+  ed.recipe.push({ing:db.ing[0].id, qty:1}); drawProd();
+}
+function saveProd() {
+  keep();
+  if (!ed.name.trim()) { toast('Nama produk wajib diisi'); return; }
+  const o = {name:ed.name.trim(), price:ed.price, recipe:ed.recipe.filter(r => r.qty > 0)};
+  if (ed.id) Object.assign(db.prod.find(x => x.id === ed.id), o); else db.prod.push({id:uid(), ...o});
+  save(); $('#dlg').close(); render();
+}
+function delProd(id) { if (confirm('Hapus produk ini?')) { db.prod = db.prod.filter(p => p.id !== id); delete cart[id]; save(); render(); } }
+
+/* ---------- RIWAYAT ---------- */
+const fmtT = t => new Date(t).toLocaleString('id-ID', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+function vRiwayat() {
+  const today = new Date().toDateString();
+  const td = db.tx.filter(t => new Date(t.time).toDateString() === today);
+  const sum = a => a.reduce((s, t) => s + t.total, 0);
+  const rows = db.tx.map(t => `<tr><td>${fmtT(t.time)}${t.cid && custOf(t.cid) ? '<br><small class="mut">' + esc(custOf(t.cid).name) + '</small>' : ''}</td>
+    <td>${t.items.map(i => `${i.qty}× ${esc(i.name)}`).join('<br>')}</td>
+    <td class="n">${rp(t.total)}</td>
+    <td class="n"><button class="g" onclick="showReceipt(db.tx.find(x => x.id === '${t.id}'))">Struk</button> ${isOwner() ? `<button class="g d" onclick="voidTx('${t.id}')">Batalkan</button>` : ''}</td></tr>`).join('');
+  return `<div class="stats"><div class="card"><span class="mut">Penjualan hari ini</span><b>${rp(sum(td))}</b></div>
+    <div class="card"><span class="mut">Transaksi hari ini</span><b>${td.length}</b></div>
+    <div class="card"><span class="mut">Total semua penjualan</span><b>${rp(sum(db.tx))}</b></div></div>
+    <div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Riwayat transaksi</h2><button class="g" onclick="exportCSV()">Unduh CSV</button></div>
+    <div class="card" style="overflow:auto"><table><tr><th>Waktu</th><th>Pesanan</th><th class="n">Total</th><th></th></tr>${rows || '<tr><td colspan="4" class="mut">Belum ada transaksi.</td></tr>'}</table></div>`;
+}
+function voidTx(id) {
+  if (!confirm('Batalkan transaksi ini? Stok bahan akan dikembalikan.')) return;
+  const t = db.tx.find(x => x.id === id);
+  Object.keys(t.used).forEach(i => { const g = ingOf(i); if (g) g.stock = +(g.stock + t.used[i]).toFixed(4); });
+  db.tx = db.tx.filter(x => x.id !== id); save(); render(); toast('Transaksi dibatalkan, stok dikembalikan');
+}
+function dl(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+}
+function exportCSV() {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  let c = 'Waktu,Produk,Jumlah,Harga,Subtotal\n';
+  db.tx.forEach(t => t.items.forEach(i => c += [q(fmtT(t.time)), q(i.name), i.qty, i.price, i.qty * i.price].join(',') + '\n'));
+  dl('riwayat-penjualan.csv', c, 'text/csv');
+}
+
+/* ---------- PENGELUARAN ---------- */
+const CATS = ['Operasional','Marketing','Gaji','Sewa','Listrik/Air/Gas','Belanja bahan','Lainnya'];
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const dOf = s => new Date(s + 'T00:00:00');
+const fmtD = s => dOf(s).toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'});
+function vExp() {
+  const ym = ymd(new Date()).slice(0, 7);
+  const mo = db.exp.filter(e => e.date.slice(0, 7) === ym);
+  const by = {}; mo.forEach(e => by[e.cat] = (by[e.cat] || 0) + e.amt);
+  const rows = db.exp.slice().sort((a, b) => b.date.localeCompare(a.date) || b.t - a.t).map(e =>
+    `<tr><td>${fmtD(e.date)}</td><td>${esc(e.cat)}</td><td>${esc(e.note)}</td><td class="n">${rp(e.amt)}</td>
+    <td class="n"><button class="g d" onclick="delExp('${e.id}')">Hapus</button></td></tr>`).join('');
+  return `<h2>Pengeluaran</h2>
+    <div class="card" style="margin-bottom:14px"><div class="row">
+      <div><label>Tanggal</label><input id="e1" type="date" value="${ymd(new Date())}"></div>
+      <div><label>Kategori</label><select id="e2">${CATS.map(c => `<option>${c}</option>`).join('')}</select></div>
+      <div class="sp"><label>Keterangan</label><input id="e3" placeholder="mis. iklan Instagram" style="width:100%"></div>
+      <div><label>Jumlah (Rp)</label><input id="e4" type="number" min="0" style="width:130px"></div>
+      <div><label>&nbsp;</label><button class="b" onclick="addExp()">Simpan</button></div></div></div>
+    <div class="stats"><div class="card"><span class="mut">Total bulan ini</span><b>${rp(mo.reduce((s, e) => s + e.amt, 0))}</b></div>
+    ${Object.keys(by).map(c => `<div class="card"><span class="mut">${esc(c)}</span><b>${rp(by[c])}</b></div>`).join('')}</div>
+    <div class="card" style="overflow:auto"><table><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="n">Jumlah</th><th></th></tr>${rows || '<tr><td colspan="5" class="mut">Belum ada pengeluaran. Catat biaya operasional, marketing, gaji, dan lainnya di sini.</td></tr>'}</table></div>`;
+}
+function addExp() {
+  const amt = +$('#e4').value, date = $('#e1').value;
+  if (!date || !(amt > 0)) { toast('Isi tanggal dan jumlah'); return; }
+  db.exp.push({id:uid(), t:Date.now(), date, cat:$('#e2').value, note:$('#e3').value.trim(), amt});
+  save(); render(); toast('Pengeluaran tersimpan');
+}
+function delExp(id) { if (confirm('Hapus pengeluaran ini?')) { db.exp = db.exp.filter(e => e.id !== id); save(); render(); } }
+
+/* ---------- LAPORAN ---------- */
+let rep = 'h';
+const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+function bk(d, m) {
+  return m === 'h' ? ymd(d) : m === 'm' ? ymd(monday(d)) : m === 'b' ? ymd(d).slice(0, 7) : String(d.getFullYear());
+}
+function lb(d, m) {
+  if (m === 'h') return pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+  if (m === 'm') { const x = monday(d); return pad(x.getDate()) + '/' + pad(x.getMonth() + 1); }
+  if (m === 'b') return d.toLocaleDateString('id-ID', {month:'short', year:'2-digit'});
+  return String(d.getFullYear());
+}
+function buckets(m) {
+  const n = {h:14, m:12, b:12, t:5}[m], now = new Date(), out = [];
+  for (let k = n - 1; k >= 0; k--) {
+    const d = m === 'h' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - k)
+      : m === 'm' ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * k)
+      : m === 'b' ? new Date(now.getFullYear(), now.getMonth() - k, 1)
+      : new Date(now.getFullYear() - k, 0, 1);
+    out.push({key:bk(d, m), label:lb(d, m), sale:0, exp:0});
+  }
+  return out;
+}
+const short = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + ' jt' : n >= 1e3 ? Math.round(n / 1e3) + ' rb' : String(Math.round(n));
+function chart(bs) {
+  const W = 720, H = 270, L = 52, T = 12, B = 28, iw = W - L - 8, ih = H - T - B, gw = iw / bs.length, bw = Math.min(26, gw * 0.36);
+  const max = Math.max(1, ...bs.map(b => Math.max(b.sale, b.exp)));
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ih * (1 - i / 4);
+    g += `<line x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${short(max * i / 4)}</text>`;
+  }
+  bs.forEach((b, i) => {
+    const x = L + gw * i + gw / 2, hs = b.sale / max * ih, he = b.exp / max * ih;
+    g += `<rect x="${x - bw - 1}" y="${T + ih - hs}" width="${bw}" height="${hs}" rx="2" fill="var(--ac)"><title>${b.label}: penjualan ${rp(b.sale)}</title></rect>
+      <rect x="${x + 1}" y="${T + ih - he}" width="${bw}" height="${he}" rx="2" fill="var(--warn)"><title>${b.label}: pengeluaran ${rp(b.exp)}</title></rect>
+      <text x="${x}" y="${H - 9}" text-anchor="middle" font-size="11" fill="var(--mut)">${b.label}</text>`;
+  });
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px" role="img" aria-label="Grafik penjualan dan pengeluaran">${g}</svg></div>
+    <div class="row mut" style="margin-top:6px"><span><span style="color:var(--ac)">■</span> Penjualan</span><span><span style="color:var(--warn)">■</span> Pengeluaran</span></div>`;
+}
+function vLap() {
+  const bs = buckets(rep), map = {};
+  bs.forEach(b => map[b.key] = b);
+  const pm = {}, cm = {};
+  db.tx.forEach(t => {
+    const b = map[bk(new Date(t.time), rep)]; if (!b) return;
+    b.sale += t.total;
+    t.items.forEach(i => { const p = pm[i.name] = pm[i.name] || {q:0, r:0}; p.q += i.qty; p.r += i.qty * i.price; });
+  });
+  db.exp.forEach(e => {
+    const b = map[bk(dOf(e.date), rep)]; if (!b) return;
+    b.exp += e.amt; cm[e.cat] = (cm[e.cat] || 0) + e.amt;
+  });
+  const S = bs.reduce((s, b) => s + b.sale, 0), E = bs.reduce((s, b) => s + b.exp, 0), P = S - E;
+  const modes = [['h','Harian'],['m','Mingguan'],['b','Bulanan'],['t','Tahunan']];
+  const span = {h:'14 hari terakhir', m:'12 minggu terakhir', b:'12 bulan terakhir', t:'5 tahun terakhir'}[rep];
+  const rows = bs.slice().reverse().map(b => `<tr><td>${b.label}</td><td class="n">${rp(b.sale)}</td><td class="n">${rp(b.exp)}</td>
+    <td class="n ${b.sale - b.exp >= 0 ? 'ok' : 'out'}">${rp(b.sale - b.exp)}</td></tr>`).join('');
+  const top = Object.keys(pm).sort((a, b) => pm[b].q - pm[a].q).slice(0, 5).map(n => `<tr><td>${esc(n)}</td><td class="n">${pm[n].q}</td><td class="n">${rp(pm[n].r)}</td></tr>`).join('');
+  const cats = Object.keys(cm).sort((a, b) => cm[b] - cm[a]).map(c => `<tr><td>${esc(c)}</td><td class="n">${rp(cm[c])}</td></tr>`).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Laporan</h2>
+    ${modes.map(m => `<button class="g ${rep === m[0] ? 'on' : ''}" onclick="rep='${m[0]}';render()">${m[1]}</button>`).join('')}<button class="b" onclick="exportXlsx()">Unduh Excel</button></div>
+    <p class="mut" style="margin:0 0 10px">Periode: ${span}. Laba di sini = penjualan dikurangi pengeluaran yang Anda catat.</p>
+    <div class="stats"><div class="card"><span class="mut">Penjualan</span><b>${rp(S)}</b></div>
+    <div class="card"><span class="mut">Pengeluaran</span><b>${rp(E)}</b></div>
+    <div class="card"><span class="mut">Laba bersih</span><b class="${P >= 0 ? 'ok' : 'out'}">${rp(P)}</b></div></div>
+    <div class="card" style="margin-bottom:14px">${chart(bs)}</div>
+    <div class="card" style="overflow:auto;margin-bottom:14px"><table><tr><th>Periode</th><th class="n">Penjualan</th><th class="n">Pengeluaran</th><th class="n">Laba</th></tr>${rows}</table></div>
+    <div class="pos" style="grid-template-columns:1fr 1fr"><div class="card" style="overflow:auto"><h2>Menu terlaris</h2><table><tr><th>Menu</th><th class="n">Terjual</th><th class="n">Omzet</th></tr>${top || '<tr><td colspan="3" class="mut">Belum ada data.</td></tr>'}</table></div>
+    <div class="card" style="overflow:auto"><h2>Pengeluaran per kategori</h2><table><tr><th>Kategori</th><th class="n">Jumlah</th></tr>${cats || '<tr><td colspan="2" class="mut">Belum ada data.</td></tr>'}</table></div></div>`;
+}
+
+/* ---------- CRM ---------- */
+const STAGES = ['Baru','Dihubungi','Penawaran','Menang','Kalah'];
+const custOf = id => db.cust.find(c => c.id === id);
+function vPel() {
+  const rows = db.cust.map(c => {
+    const ts = db.tx.filter(t => t.cid === c.id);
+    return `<tr><td><b>${esc(c.name)}</b><br><small class="mut">${esc(c.note || '')}</small></td>
+      <td>${esc(c.phone || '')}<br><small class="mut">${esc(c.email || '')}</small></td>
+      <td class="n">${ts.length}</td><td class="n">${rp(ts.reduce((s, t) => s + t.total, 0))}</td>
+      <td class="n"><button class="g" onclick="editCust('${c.id}')">Ubah</button> <button class="g d" onclick="delCust('${c.id}')">Hapus</button></td></tr>`;
+  }).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Pelanggan</h2><button class="b" onclick="editCust()">Tambah pelanggan</button></div>
+    <div class="card" style="overflow:auto"><table><tr><th>Nama</th><th>Kontak</th><th class="n">Transaksi</th><th class="n">Total belanja</th><th></th></tr>${rows || '<tr><td colspan="5" class="mut">Belum ada pelanggan. Pilih pelanggan di Kasir agar riwayat belanjanya tercatat di sini.</td></tr>'}</table></div>`;
+}
+function editCust(id) {
+  const c = id ? custOf(id) : {name:'', phone:'', email:'', note:''};
+  $('#dlg').innerHTML = `<h2>${id ? 'Ubah' : 'Tambah'} pelanggan</h2>
+    <label>Nama</label><input id="c1" value="${esc(c.name)}" style="width:100%">
+    <label>Telepon / WhatsApp</label><input id="c2" value="${esc(c.phone || '')}" style="width:100%">
+    <label>Email</label><input id="c3" value="${esc(c.email || '')}" style="width:100%">
+    <label>Catatan</label><input id="c4" value="${esc(c.note || '')}" style="width:100%">
+    <div class="row" style="margin-top:16px"><button class="b" onclick="saveCust('${id || ''}')">Simpan</button><button class="g" onclick="$('#dlg').close()">Batal</button></div>`;
+  $('#dlg').showModal();
+}
+function saveCust(id) {
+  const name = $('#c1').value.trim(); if (!name) { toast('Nama wajib diisi'); return; }
+  const o = {name, phone:$('#c2').value.trim(), email:$('#c3').value.trim(), note:$('#c4').value.trim()};
+  if (id) Object.assign(custOf(id), o); else db.cust.push({id:uid(), ...o});
+  save(); $('#dlg').close(); render();
+}
+function delCust(id) {
+  if (!confirm('Hapus pelanggan ini? Riwayat transaksinya tetap ada.')) return;
+  db.cust = db.cust.filter(c => c.id !== id); db.opp.forEach(o => { if (o.cid === id) o.cid = ''; }); save(); render();
+}
+function vPipe() {
+  const cols = STAGES.map((st, k) => {
+    const os = db.opp.filter(o => o.stage === k);
+    const cards = os.map(o => `<div class="kc" draggable="true" ondragstart="event.dataTransfer.setData('text','${o.id}')">
+      <b>${esc(o.title)}</b><div class="mut">${o.cid && custOf(o.cid) ? esc(custOf(o.cid).name) : 'Tanpa pelanggan'}</div><div>${rp(o.value)}</div>
+      <div class="row" style="margin-top:8px"><button class="g" ${k === 0 ? 'disabled' : ''} onclick="moveOpp('${o.id}',${k - 1})">◀</button>
+      <button class="g" ${k === 4 ? 'disabled' : ''} onclick="moveOpp('${o.id}',${k + 1})">▶</button>
+      <button class="g sp" onclick="editOpp('${o.id}')">Ubah</button></div></div>`).join('');
+    return `<div class="kcol" ondragover="event.preventDefault()" ondrop="event.preventDefault();moveOpp(event.dataTransfer.getData('text'),${k})">
+      <div class="kh s${k}"><b>${st}</b> <span class="mut">${os.length} • ${short(os.reduce((s, o) => s + o.value, 0))}</span></div>${cards}</div>`;
+  }).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Pipeline peluang</h2><button class="b" onclick="editOpp()">Tambah peluang</button></div>
+    <p class="mut" style="margin:0 0 10px">Seret kartu antar kolom, atau pakai tombol panah.</p><div class="kboard">${cols}</div>`;
+}
+function moveOpp(id, k) { const o = db.opp.find(x => x.id === id); if (o) { o.stage = k; save(); render(); } }
+function editOpp(id) {
+  const o = id ? db.opp.find(x => x.id === id) : {title:'', cid:'', value:0, stage:0, note:''};
+  $('#dlg').innerHTML = `<h2>${id ? 'Ubah' : 'Tambah'} peluang</h2>
+    <label>Judul (mis. pesanan katering kantor)</label><input id="o1" value="${esc(o.title)}" style="width:100%">
+    <label>Pelanggan</label><select id="o2" style="width:100%"><option value="">Tanpa pelanggan</option>${db.cust.map(c => `<option value="${c.id}" ${c.id === o.cid ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <label>Nilai perkiraan (Rp)</label><input id="o3" type="number" min="0" value="${o.value}" style="width:100%">
+    <label>Tahap</label><select id="o4" style="width:100%">${STAGES.map((st, k) => `<option value="${k}" ${k === o.stage ? 'selected' : ''}>${st}</option>`).join('')}</select>
+    <div class="row" style="margin-top:16px"><button class="b" onclick="saveOpp('${id || ''}')">Simpan</button><button class="g" onclick="$('#dlg').close()">Batal</button>
+    ${id ? `<span class="sp"></span><button class="g d" onclick="delOpp('${id}')">Hapus</button>` : ''}</div>`;
+  $('#dlg').showModal();
+}
+function saveOpp(id) {
+  const title = $('#o1').value.trim(); if (!title) { toast('Judul wajib diisi'); return; }
+  const o = {title, cid:$('#o2').value, value:+$('#o3').value || 0, stage:+$('#o4').value};
+  if (id) Object.assign(db.opp.find(x => x.id === id), o); else db.opp.push({id:uid(), ...o});
+  save(); $('#dlg').close(); render();
+}
+function delOpp(id) { if (confirm('Hapus peluang ini?')) { db.opp = db.opp.filter(o => o.id !== id); save(); $('#dlg').close(); render(); } }
+
+/* ---------- STRUK & PRINTER ---------- */
+const nf = n => Math.round(n).toLocaleString('id-ID');
+function receiptLines(t) {
+  const c = db.cfg, w = c.w, L = [], sep = '-'.repeat(w);
+  const ctr = x => ' '.repeat(Math.max(0, Math.floor((w - x.length) / 2))) + x;
+  const lr = (l, r) => w - l.length - r.length > 0 ? l + ' '.repeat(w - l.length - r.length) + r : l + ' ' + r;
+  const wrap = x => { const o = []; while (x.length > w) { o.push(x.slice(0, w)); x = x.slice(w); } o.push(x); return o; };
+  const add = (x, b) => L.push({t:x, b:!!b});
+  wrap(c.shop).forEach(x => add(ctr(x), 1));
+  if (c.addr) wrap(c.addr).forEach(x => add(ctr(x)));
+  if (c.phone) add(ctr(c.phone));
+  add(sep);
+  add(lr('Tgl', new Date(t.time).toLocaleString('id-ID', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'})));
+  add(lr('No', t.id.slice(0, 6).toUpperCase()));
+  if (t.by) add(lr('Kasir', t.by.slice(0, w - 7)));
+  if (t.cid && custOf(t.cid)) add(lr('Pelanggan', custOf(t.cid).name.slice(0, w - 10)));
+  add(sep);
+  t.items.forEach(i => { wrap(i.name).forEach(x => add(x)); add(lr(i.qty + ' x ' + nf(i.price), nf(i.qty * i.price))); });
+  add(sep);
+  add(lr('TOTAL', 'Rp ' + nf(t.total)), 1);
+  if (t.paid > 0) { add(lr('Bayar', 'Rp ' + nf(t.paid))); add(lr('Kembali', 'Rp ' + nf(Math.max(0, t.paid - t.total)))); }
+  add(sep);
+  (c.foot || '').split('\n').forEach(x => wrap(x).forEach(y => add(ctr(y))));
+  return L;
+}
+function escpos(lines) {
+  const b = [0x1B, 0x40];
+  const enc = x => [...x.normalize('NFD').replace(/[\u0300-\u036f]/g, '')].map(ch => { const n = ch.charCodeAt(0); return n >= 32 && n < 127 ? n : 63; });
+  lines.forEach(l => b.push(0x1B, 0x45, l.b ? 1 : 0, ...enc(l.t), 0x0A));
+  b.push(0x1B, 0x45, 0, 0x1B, 0x64, 4);
+  return new Uint8Array(b);
+}
+const SVC = ['000018f0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000fee7-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '49535343-fe7d-4ae5-8fa9-9fafd205e455'];
+const pr = {dev:null, ch:null};
+async function openCh() {
+  const srv = pr.dev.gatt.connected ? pr.dev.gatt : await pr.dev.gatt.connect();
+  for (const sv of await srv.getPrimaryServices())
+    for (const c of await sv.getCharacteristics())
+      if (c.properties.write || c.properties.writeWithoutResponse) { pr.ch = c; return; }
+  throw new Error('Printer ini tidak punya jalur tulis Bluetooth LE.');
+}
+async function connectPrinter() {
+  if (!navigator.bluetooth) { alert('Browser ini belum mendukung Web Bluetooth. Gunakan Chrome atau Edge di Android atau komputer (iPhone/iPad tidak didukung).'); return false; }
+  try {
+    pr.dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:SVC});
+    pr.dev.addEventListener('gattserverdisconnected', () => { pr.ch = null; });
+    await openCh(); toast('Printer terhubung: ' + (pr.dev.name || 'tanpa nama')); render(); return true;
+  } catch (e) { pr.dev = null; if (e.name !== 'NotFoundError') alert('Gagal menghubungkan: ' + e.message); return false; }
+}
+async function printBT(t) {
+  try {
+    if (!pr.ch) { if (pr.dev) await openCh(); else if (!await connectPrinter()) return; }
+    const d = escpos(receiptLines(t));
+    for (let i = 0; i < d.length; i += 100) {
+      const part = d.slice(i, i + 100);
+      if (pr.ch.properties.writeWithoutResponse) await pr.ch.writeValueWithoutResponse(part); else await pr.ch.writeValue(part);
+      await new Promise(r => setTimeout(r, 30));
+    }
+    toast('Struk dikirim ke printer');
+  } catch (e) { pr.ch = null; alert('Gagal mencetak: ' + e.message + '\nCoba hubungkan ulang printer di Pengaturan > Struk & printer.'); }
+}
+function printWeb(t) {
+  let r = $('#rcp'); if (!r) { r = document.createElement('div'); r.id = 'rcp'; document.body.appendChild(r); }
+  r.style.width = db.cfg.w + 'ch';
+  r.innerHTML = receiptLines(t).map(l => `<div style="font-weight:${l.b ? 700 : 400}">${esc(l.t) || ' '}</div>`).join('');
+  window.print();
+}
+let rcTx = null;
+function showReceipt(t, auto) {
+  rcTx = t;
+  $('#dlg').innerHTML = `<h2>Struk</h2><div class="rc">${receiptLines(t).map(l => l.b ? '<b>' + esc(l.t) + '</b>' : esc(l.t)).join('\n')}</div>
+    <div class="row"><button class="b" onclick="printBT(rcTx)">Cetak Bluetooth</button><button class="g" onclick="printWeb(rcTx)">Cetak via browser</button><span class="sp"></span><button class="g" onclick="$('#dlg').close()">Tutup</button></div>`;
+  $('#dlg').showModal();
+  if (auto && db.cfg.auto && pr.dev) printBT(t);
+}
+function vPrn() {
+  const c = db.cfg;
+  return `<h2>Struk &amp; printer</h2><div class="pos" style="grid-template-columns:1fr 1fr">
+    <div class="card" ${isOwner() ? '' : 'hidden'}><label style="margin-top:0">Nama usaha</label><input id="s1" value="${esc(c.shop)}" style="width:100%">
+    <label>Alamat</label><input id="s2" value="${esc(c.addr)}" style="width:100%">
+    <label>Telepon</label><input id="s3" value="${esc(c.phone)}" style="width:100%">
+    <label>Catatan bawah struk</label><input id="s4" value="${esc(c.foot)}" style="width:100%">
+    <label>Lebar kertas</label><select id="s5" style="width:100%"><option value="32" ${c.w === 32 ? 'selected' : ''}>58 mm (32 karakter)</option><option value="42" ${c.w === 42 ? 'selected' : ''}>58 mm font kecil (42 karakter)</option><option value="48" ${c.w === 48 ? 'selected' : ''}>80 mm (48 karakter)</option></select>
+    <label><input id="s6" type="checkbox" ${c.auto ? 'checked' : ''}> Cetak otomatis setelah pembayaran (jika printer sudah terhubung)</label>
+    <div class="row" style="margin-top:14px"><button class="b" onclick="saveCfg()">Simpan</button><button class="g" onclick="saveCfg();testPrn()">Lihat contoh struk</button></div></div>
+    <div class="card"><h2>Printer Bluetooth</h2>
+    <p>Status: <b class="${pr.dev ? 'ok' : 'mut'}">${pr.dev ? esc(pr.dev.name || 'Terhubung') : 'Belum terhubung'}</b></p>
+    <button class="b" onclick="connectPrinter()">${pr.dev ? 'Ganti printer' : 'Hubungkan printer'}</button>
+    <p class="mut" style="margin-top:14px">Nyalakan printer, lalu pilih namanya di daftar yang muncul. Koneksi berlaku selama halaman ini terbuka, jadi hubungkan lagi setiap kali aplikasi dibuka ulang.</p>
+    <p class="mut">Syarat: Chrome atau Edge (Android atau komputer) dan printer thermal ESC/POS bertipe Bluetooth LE. Banyak printer murah memakai Bluetooth klasik yang tidak bisa dipakai browser. Untuk itu, pasangkan printer ke perangkat lalu pakai Cetak via browser, atau aplikasi pencetak seperti RawBT.</p></div></div>`;
+}
+function saveCfg() {
+  db.cfg = {shop:$('#s1').value.trim() || 'Toko', addr:$('#s2').value.trim(), phone:$('#s3').value.trim(), foot:$('#s4').value.trim(), w:+$('#s5').value, auto:$('#s6').checked};
+  save(); toast('Pengaturan struk tersimpan');
+}
+function testPrn() {
+  showReceipt({id:'CONTOH1', time:Date.now(), items:[{name:'Chicken Steak Double', qty:2, price:35000}, {name:'Es Teh', qty:1, price:5000}], total:75000, paid:100000, cid:''});
+}
+
+/* ---------- LOGIN & AKUN ---------- */
+const SESSION = 'ramschick_session';
+async function sha(t) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 5381; for (const ch of t) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0; return 'x' + h; }
+}
+const hashPw = (salt, pw) => sha(salt + '|' + pw);
+async function mkUser(name, user, role, pw) { const salt = uid() + uid(); return {id:uid(), name, user, role, salt, hash:await hashPw(salt, pw), def:true}; }
+function boot() { $('#login').style.display = me ? 'none' : 'flex'; app = null; tab = null; render(); if (!me) setTimeout(() => $('#lu').focus(), 50); }
+async function doLogin() {
+  const u = $('#lu').value.trim().toLowerCase(), p = $('#lp').value, usr = db.users.find(x => x.user.toLowerCase() === u);
+  if (usr && await hashPw(usr.salt, p) === usr.hash) { me = usr; localStorage.setItem(SESSION, usr.id); $('#lp').value = ''; $('#lerr').textContent = ''; boot(); }
+  else $('#lerr').textContent = 'Nama pengguna atau password salah';
+}
+function logout() { me = null; cart = {}; cartCust = ''; localStorage.removeItem(SESSION); boot(); }
+function vAkun() {
+  return `<h2>Akun pengguna</h2><div class="pos" style="grid-template-columns:1fr 1fr">${db.users.map((u, k) => `<div class="card"><b>${u.role === 'owner' ? 'Pemilik' : 'Kasir'}</b> ${u.def ? '<span class="tag low">password bawaan</span>' : ''}
+    <label>Nama tampilan</label><input id="a${k}n" value="${esc(u.name)}" style="width:100%">
+    <label>Nama pengguna (untuk login)</label><input id="a${k}u" value="${esc(u.user)}" autocapitalize="off" style="width:100%">
+    <label>Password baru (kosongkan jika tidak diganti)</label><input id="a${k}p" type="password" autocomplete="new-password" style="width:100%">
+    <div style="margin-top:14px"><button class="b" onclick="saveAkun(${k})">Simpan</button></div></div>`).join('')}</div>
+    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer.</p>`;
+}
+async function saveAkun(k) {
+  const u = db.users[k], name = $(`#a${k}n`).value.trim(), user = $(`#a${k}u`).value.trim(), pw = $(`#a${k}p`).value;
+  if (!name || !user) { toast('Nama dan nama pengguna wajib diisi'); return; }
+  if (db.users.some((x, i) => i !== k && x.user.toLowerCase() === user.toLowerCase())) { toast('Nama pengguna sudah dipakai'); return; }
+  if (pw && pw.length < 4) { toast('Password minimal 4 karakter'); return; }
+  u.name = name; u.user = user;
+  if (pw) { u.salt = uid() + uid(); u.hash = await hashPw(u.salt, pw); u.def = false; }
+  save(); toast('Akun tersimpan'); render();
+}
+
+/* ---------- EXCEL (.xlsx tanpa library) ---------- */
+const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipBlob(files) {
+  const te = new TextEncoder(), parts = [], cd = []; let off = 0;
+  files.forEach(([name, str]) => {
+    const nb = te.encode(name), d = te.encode(str), crc = crc32(d), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+    h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nb.length, true);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    parts.push(new Uint8Array(h.buffer), nb, d); cd.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + d.length;
+  });
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cd.reduce((a, b) => a + b.length, 0), true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, new Uint8Array(e.buffer)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsxBlob(sheets) {
+  const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const X = x => String(x).replace(/[&<>]/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[ch])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const sh = sheets.map(w => H + `<worksheet ${NS}><cols><col min="1" max="8" width="22" customWidth="1"/></cols><sheetData>` +
+    w.rows.map((r, y) => `<row r="${y + 1}">` + r.map((v, x) => {
+      const ref = String.fromCharCode(65 + x) + (y + 1), b = y === 0 || r.b;
+      return typeof v === 'number' ? `<c r="${ref}" s="${b ? 3 : 2}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr" s="${b ? 1 : 0}"><is><t xml:space="preserve">${X(v)}</t></is></c>`;
+    }).join('') + '</row>').join('') + '</sheetData></worksheet>');
+  const n = sheets.length, R = 'http://schemas.openxmlformats.org/officeDocument/2006';
+  const files = [
+    ['[Content_Types].xml', H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
+    ['_rels/.rels', H + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', H + `<workbook ${NS} xmlns:r="${R}/relationships"><sheets>` + sheets.map((w, i) => `<sheet name="${X(w.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${n + 1}" Type="${R}/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', H + `<styleSheet ${NS}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]
+  ].concat(sh.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, x]));
+  return zipBlob(files);
+}
+function exportXlsx() {
+  const bs = buckets(rep), map = {}; bs.forEach(b => map[b.key] = b);
+  const sale = [['Tanggal','No','Kasir','Pelanggan','Menu','Jumlah','Harga','Subtotal']], ex = [['Tanggal','Kategori','Keterangan','Jumlah']], pm = {};
+  db.tx.slice().reverse().forEach(t => {
+    const b = map[bk(new Date(t.time), rep)]; if (!b) return; b.sale += t.total;
+    t.items.forEach(i => {
+      sale.push([fmtT(t.time), t.id.slice(0, 6).toUpperCase(), t.by || '', (custOf(t.cid) || {}).name || 'Umum', i.name, i.qty, i.price, i.qty * i.price]);
+      const p = pm[i.name] = pm[i.name] || {q:0, r:0}; p.q += i.qty; p.r += i.qty * i.price;
+    });
+  });
+  db.exp.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(e => { const b = map[bk(dOf(e.date), rep)]; if (!b) return; b.exp += e.amt; ex.push([fmtD(e.date), e.cat, e.note, e.amt]); });
+  const mode = {h:'Harian', m:'Mingguan', b:'Bulanan', t:'Tahunan'}[rep], sum = [['Periode ' + mode, 'Penjualan', 'Pengeluaran', 'Laba']];
+  let S = 0, E = 0; bs.forEach(b => { sum.push([b.label, b.sale, b.exp, b.sale - b.exp]); S += b.sale; E += b.exp; });
+  const tot = ['TOTAL', S, E, S - E]; tot.b = 1; sum.push(tot);
+  const top = [['Menu','Terjual','Omzet']].concat(Object.keys(pm).sort((a, b) => pm[b].q - pm[a].q).map(n => [n, pm[n].q, pm[n].r]));
+  const stok = [['Bahan','Satuan','Stok','Minimum','Status']].concat(db.ing.map(i => [i.name, i.unit, i.stock, i.min, status(i)[1]]));
+  const blob = xlsxBlob([{name:'Ringkasan', rows:sum}, {name:'Penjualan', rows:sale}, {name:'Pengeluaran', rows:ex}, {name:'Menu terlaris', rows:top}, {name:'Stok', rows:stok}, {name:'Kas', rows:kasSheet()}]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `RAMS-Chick-Laporan-${mode}-${ymd(new Date())}.xlsx`; a.click();
+  toast('Laporan Excel diunduh');
+}
+
+/* ---------- SINKRONISASI LIVE (Firebase Realtime Database lewat REST) ---------- */
+const SYNC_KEY = 'ramschick_sync', LAST_KEY = 'ramschick_last', COLS = ['ing','prod','tx','exp','cust','opp','kas','users'];
+const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+let sy = rd(SYNC_KEY, null), last = rd(LAST_KEY, {}), R = {}, es = null, pushing = false, again = false, mergeT = null, hold = 0, pend = false, synState = 'off';
+const clone = o => JSON.parse(JSON.stringify(o));
+const persistLast = () => { try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch (e) {} };
+const empty = v => v === undefined || (v && typeof v === 'object' && Object.keys(v).length === 0);
+const canon = v => v && typeof v === 'object'
+  ? (Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : '{' + Object.keys(v).filter(k => !empty(v[k])).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}')
+  : JSON.stringify(v);
+const hash = o => { let h = 5381; for (const ch of canon(o)) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0; return h; };
+const toArr = v => Array.isArray(v) ? v : Object.keys(v || {}).sort((a, b) => a - b).map(k => v[k]);
+function norm(c, r) { if (c === 'prod') r.recipe = toArr(r.recipe); if (c === 'tx') { r.items = toArr(r.items); r.used = r.used || {}; } return r; }
+const base = () => sy.url.replace(/\/+$/, '') + '/stores/' + encodeURIComponent(sy.code);
+function setSync(st) {
+  synState = st;
+  const m = {live:['#22c55e', 'Live'], sync:['#3b82f6', 'Menyinkronkan'], err:['#f59e0b', 'Tertunda'], 'off-line':['#f59e0b', 'Offline']}[st], e = $('#syn');
+  if (e) e.innerHTML = m ? `<span style="color:${m[0]}">●</span> ${m[1]}` : '';
+}
+function busy() { const a = document.activeElement; return $('#dlg').open || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); }
+function softRender() { if (!me) return; if (busy()) { pend = true; return; } pend = false; render(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (pend && !busy()) softRender(); }, 400));
+$('#dlg').addEventListener('close', () => { if (pend) softRender(); });
+window.addEventListener('online', () => { if (sy) { if (!es || es.readyState === 2) openStream(); pushDiff(); } });
+window.addEventListener('offline', () => { if (sy) setSync('off-line'); });
+
+function setP(path, v) {
+  const ks = path.split('/').filter(Boolean);
+  if (!ks.length) { R = v || {}; return; }
+  let o = R;
+  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== 'object') { if (v === null) return; o[ks[i]] = {}; } o = o[ks[i]]; }
+  const k = ks[ks.length - 1]; if (v === null) delete o[k]; else o[k] = v;
+}
+function onEv(e, isPatch) {
+  const m = JSON.parse(e.data), p = m.path === '/' ? '' : m.path;
+  if (isPatch) Object.keys(m.data || {}).forEach(k => setP(p + '/' + k, m.data[k])); else setP(p, m.data);
+  clearTimeout(mergeT); mergeT = setTimeout(() => { mergeRemote(); pushDiff(); }, Math.max(200, hold - Date.now()));
+}
+function stopStream() { if (es) { es.close(); es = null; } }
+function openStream() {
+  stopStream();
+  es = new EventSource(base() + '.json');
+  es.addEventListener('put', e => onEv(e, false)); es.addEventListener('patch', e => onEv(e, true));
+  es.onopen = () => setSync('live'); es.onerror = () => setSync(navigator.onLine ? 'err' : 'off-line');
+}
+function mergeRemote() {
+  if (Date.now() < hold) { mergeT = setTimeout(() => { mergeRemote(); pushDiff(); }, hold - Date.now() + 50); return; }
+  let changed = false;
+  COLS.forEach(c => {
+    const rm = R[c] || {}, lm = {}, lc = last[c] = last[c] || {}, out = [];
+    db[c].forEach(x => lm[x.id] = x);
+    new Set([...Object.keys(lm), ...Object.keys(rm)]).forEach(id => {
+      const r = rm[id] && typeof rm[id] === 'object' ? norm(c, Object.assign({}, rm[id], {id})) : null, l = lm[id];
+      if (r && l) {
+        if (c === 'ing') {
+          const lr = lc[id] || r, o = Object.assign({}, r);
+          Object.keys(l).forEach(k => { if (k !== 'stock' && canon(l[k]) !== canon(lr[k])) o[k] = l[k]; });
+          o.stock = +((+r.stock || 0) + ((+l.stock || 0) - (+lr.stock || 0))).toFixed(4);
+          lc[id] = clone(r); out.push(o);
+        } else if (lc[id] !== undefined && hash(l) !== lc[id]) out.push(l);
+        else { out.push(r); lc[id] = hash(r); }
+      } else if (r) { if (lc[id] === undefined) { out.push(r); lc[id] = c === 'ing' ? clone(r) : hash(r); } }
+      else if (l) { if (lc[id] === undefined) out.push(l); else delete lc[id]; }
+    });
+    if (c === 'tx') out.sort((a, b) => b.time - a.time);
+    if (canon(out) !== canon(db[c])) { db[c] = out; changed = true; }
+  });
+  if (R.cfg && (last.cfg === undefined || hash(db.cfg) === last.cfg)) {
+    const nc = Object.assign({}, db.cfg, R.cfg);
+    if (canon(nc) !== canon(db.cfg)) { db.cfg = nc; changed = true; }
+    last.cfg = hash(db.cfg);
+  }
+  if (me) { const u = db.users.find(x => x.id === me.id); if (!u) { persist(); persistLast(); logout(); return; } me = u; }
+  if (changed) { persist(); persistLast(); softRender(); }
+}
+async function pushDiff() {
+  if (!sy || !navigator.onLine) return;
+  if (pushing) { again = true; return; }
+  const up = {}, post = [];
+  COLS.forEach(c => {
+    const lc = last[c] = last[c] || {}, seen = {};
+    db[c].forEach(x => {
+      seen[x.id] = 1;
+      const rec = clone(x), lr = lc[x.id];
+      if (c === 'ing') {
+        if (!lr) { up['ing/' + x.id] = rec; post.push(() => lc[x.id] = clone(rec)); return; }
+        let n = 0;
+        Object.keys(rec).forEach(k => { if (k !== 'stock' && canon(rec[k]) !== canon(lr[k])) { up['ing/' + x.id + '/' + k] = rec[k]; n++; } });
+        const d = +((+rec.stock || 0) - (+lr.stock || 0)).toFixed(4);
+        if (d) { up['ing/' + x.id + '/stock'] = {'.sv':{increment:d}}; n++; }
+        if (n) post.push(() => lc[x.id] = clone(rec));
+      } else if (lr === undefined || hash(rec) !== lr) { up[c + '/' + x.id] = rec; const h = hash(rec); post.push(() => lc[x.id] = h); }
+    });
+    Object.keys(lc).forEach(id => { if (!seen[id]) { up[c + '/' + id] = null; post.push(() => delete lc[id]); } });
+  });
+  const hc = hash(db.cfg);
+  if (last.cfg !== hc) { up.cfg = clone(db.cfg); post.push(() => last.cfg = hc); }
+  if (!Object.keys(up).length) { if (es && es.readyState === 1) setSync('live'); return; }
+  pushing = true; hold = Date.now() + 2500; setSync('sync');
+  try {
+    const r = await fetch(base() + '.json', {method:'PATCH', body:JSON.stringify(up)});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    post.forEach(f => f()); persistLast(); hold = Date.now() + 2000; setSync('live');
+  } catch (e) { setSync(navigator.onLine ? 'err' : 'off-line'); setTimeout(pushDiff, 10000); }
+  finally { pushing = false; if (again) { again = false; pushDiff(); } }
+}
+async function syncStart() {
+  if (!sy) { setSync('off'); return; }
+  stopStream();
+  try {
+    if (sy.joined !== sy.code) {
+      const res = await fetch(base() + '.json');
+      if (!res.ok) throw new Error('Database menolak akses (HTTP ' + res.status + '). Periksa Rules dan alamatnya.');
+      const r = await res.json();
+      if (r && Object.keys(r).length) {
+        if (!confirm('Toko ini sudah punya data. Data di perangkat ini akan DIGANTI dengan data toko. Lanjutkan?')) { sy = null; localStorage.removeItem(SYNC_KEY); setSync('off'); return; }
+        R = r; last = {};
+        COLS.forEach(c => { db[c] = Object.keys(R[c] || {}).map(id => norm(c, Object.assign({}, R[c][id], {id}))); last[c] = {}; db[c].forEach(x => last[c][x.id] = c === 'ing' ? clone(x) : hash(x)); });
+        db.tx.sort((a, b) => b.time - a.time);
+        if (R.cfg) db.cfg = Object.assign({}, db.cfg, R.cfg);
+        last.cfg = hash(db.cfg); persist();
+        if (me && !db.users.find(u => u.id === me.id)) { persistLast(); logout(); }
+      } else last = {};
+      persistLast(); sy.joined = sy.code; localStorage.setItem(SYNC_KEY, JSON.stringify(sy));
+    }
+    openStream(); pushDiff(); render();
+  } catch (e) { setSync('err'); alert('Gagal terhubung: ' + e.message); }
+}
+const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+function syncDialog() {
+  $('#dlg').innerHTML = `<h2>Sinkronisasi live</h2><p class="mut" style="margin:0">Semua perangkat memakai alamat database dan kode toko yang sama.</p>
+    <label>Alamat Firebase Realtime Database</label><input id="y1" placeholder="https://nama-default-rtdb.asia-southeast1.firebasedatabase.app" value="${esc(sy ? sy.url : '')}" autocapitalize="off" style="width:100%">
+    <label>Kode toko (rahasia, minimal 16 karakter)</label><div class="row"><input id="y2" value="${esc(sy ? sy.code : '')}" autocapitalize="off" style="flex:1"><button class="g" onclick="$('#y2').value=genCode()">Buat acak</button></div>
+    <div class="row" style="margin-top:16px"><button class="b" onclick="saveSync()">Simpan &amp; hubungkan</button><button class="g" onclick="$('#dlg').close()">Batal</button>${sy ? '<span class="sp"></span><button class="g d" onclick="stopSync()">Putuskan</button>' : ''}</div>`;
+  $('#dlg').showModal();
+}
+function saveSync() {
+  const url = $('#y1').value.trim(), code = $('#y2').value.trim();
+  if (!/^https:\/\/.+/.test(url)) { toast('Alamat harus diawali https://'); return; }
+  if (code.length < 16 || /[.$#\[\]\/\s]/.test(code)) { toast('Kode minimal 16 karakter, tanpa spasi atau simbol . $ # [ ] /'); return; }
+  const same = sy && sy.url === url && sy.code === code;
+  sy = {url, code, joined:same ? sy.joined : ''}; localStorage.setItem(SYNC_KEY, JSON.stringify(sy));
+  $('#dlg').close(); syncStart();
+}
+function stopSync() { stopStream(); sy = null; last = {}; localStorage.removeItem(SYNC_KEY); persistLast(); setSync('off'); $('#dlg').close(); render(); toast('Sinkronisasi diputus'); }
+function vSync() {
+  const st = {off:'Belum terhubung', live:'Terhubung (live)', sync:'Menyinkronkan...', err:'Tertunda, akan dicoba lagi', 'off-line':'Offline, perubahan dikirim saat online'}[synState];
+  const rules = '{\n  "rules": {\n    ".read": false,\n    ".write": false,\n    "stores": {\n      "$code": { ".read": true, ".write": true }\n    }\n  }\n}';
+  return `<h2>Sinkronisasi live</h2><div class="pos" style="grid-template-columns:1fr 1fr"><div class="card">
+    <p style="margin-top:0">Status: <b>${st}</b></p>
+    ${sy ? `<label>Kode toko (isi sama di semua perangkat)</label><input readonly value="${esc(sy.code)}" onclick="this.select()" style="width:100%">` : ''}
+    <div style="margin-top:14px"><button class="b" onclick="syncDialog()">${sy ? 'Ubah sambungan' : 'Hubungkan'}</button></div>
+    <p class="mut" style="margin-top:14px">Data tetap disimpan di tiap perangkat, jadi aplikasi jalan offline. Perubahan yang dibuat saat offline dikirim otomatis begitu internet kembali. Stok dihitung dengan penambahan dan pengurangan, sehingga penjualan dari beberapa kasir berbarengan tidak saling menimpa.</p></div>
+    <div class="card"><h2>Menyiapkan database (sekali saja)</h2>
+    <ol style="padding-left:20px;margin:0 0 10px"><li>Buka console.firebase.google.com, login Google, klik Add project, matikan Google Analytics.</li>
+    <li>Menu Build &gt; Realtime Database &gt; Create Database. Pilih lokasi Singapore dan mulai dengan locked mode.</li>
+    <li>Buka tab Rules, ganti isinya dengan teks di bawah, lalu Publish.</li>
+    <li>Salin alamat database dari bagian atas tab Data (diawali https://).</li>
+    <li>Di sini klik Hubungkan, tempel alamat, klik Buat acak, lalu Simpan.</li>
+    <li>Di perangkat lain, pilih Hubungkan ke toko di layar login dan isi alamat dan kode yang sama.</li></ol>
+    <div class="rc">${esc(rules)}</div></div></div>`;
+}
+
+/* ---------- KAS & SALDO ---------- */
+function kasRows() {
+  const r = [];
+  db.tx.forEach(t => r.push({t:t.time, ket:'Penjualan ' + t.id.slice(0, 6).toUpperCase(), amt:t.total}));
+  db.exp.forEach(e => r.push({t:dOf(e.date).getTime() + 43200000, ket:e.cat + (e.note ? ': ' + e.note : ''), amt:-e.amt}));
+  db.kas.forEach(k => r.push({t:k.t, ket:k.note, amt:k.amt, kid:k.id}));
+  r.sort((a, b) => a.t - b.t);
+  let b = 0; r.forEach(x => { b += x.amt; x.bal = b; });
+  return r;
+}
+const saldoKas = () => { const r = kasRows(); return r.length ? r[r.length - 1].bal : 0; };
+const kasSheet = () => [['Waktu','Keterangan','Masuk','Keluar','Saldo']].concat(kasRows().map(x => [fmtT(x.t), x.ket, x.amt > 0 ? x.amt : 0, x.amt < 0 ? -x.amt : 0, x.bal]));
+function vKas() {
+  const rows = kasRows(), ym = ymd(new Date()).slice(0, 7), inM = (sg) => rows.filter(x => x.amt * sg > 0 && ymd(new Date(x.t)).slice(0, 7) === ym).reduce((s, x) => s + Math.abs(x.amt), 0);
+  const body = rows.slice().reverse().slice(0, 200).map(x => `<tr><td>${fmtT(x.t)}</td><td>${esc(x.ket)}</td>
+    <td class="n ok">${x.amt > 0 ? rp(x.amt) : ''}</td><td class="n out">${x.amt < 0 ? rp(-x.amt) : ''}</td><td class="n">${rp(x.bal)}</td>
+    <td class="n">${x.kid ? `<button class="g d" onclick="delKas('${x.kid}')">Hapus</button>` : ''}</td></tr>`).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Kas &amp; saldo</h2>
+    <button class="b" onclick="kasDialog('set')">Atur saldo terkini</button><button class="g" onclick="kasDialog('move')">Kas masuk / keluar</button></div>
+    <div class="stats"><div class="card"><span class="mut">Saldo kas saat ini</span><b class="${saldoKas() >= 0 ? '' : 'out'}" style="font-size:26px">${rp(saldoKas())}</b></div>
+    <div class="card"><span class="mut">Masuk bulan ini</span><b class="ok">${rp(inM(1))}</b></div>
+    <div class="card"><span class="mut">Keluar bulan ini</span><b class="out">${rp(inM(-1))}</b></div></div>
+    <p class="mut" style="margin:0 0 10px">Saldo dihitung dari semua penjualan, dikurangi pengeluaran, ditambah atau dikurangi catatan kas manual. Jika uang di laci berbeda, pakai Atur saldo terkini agar saldo di aplikasi sama dengan uang sebenarnya.</p>
+    <div class="card" style="overflow:auto"><table><tr><th>Waktu</th><th>Keterangan</th><th class="n">Masuk</th><th class="n">Keluar</th><th class="n">Saldo</th><th></th></tr>${body || '<tr><td colspan="6" class="mut">Belum ada pergerakan kas. Klik Atur saldo terkini untuk memasukkan saldo awal.</td></tr>'}</table></div>`;
+}
+function kasDialog(mode) {
+  const set = mode === 'set';
+  $('#dlg').innerHTML = `<h2>${set ? 'Atur saldo terkini' : 'Kas masuk / keluar'}</h2>
+    ${set ? `<p class="mut" style="margin:0">Saldo di aplikasi sekarang: <b>${rp(saldoKas())}</b>. Masukkan jumlah uang kas sebenarnya. Selisihnya dicatat sebagai penyesuaian.</p><label>Saldo sebenarnya (Rp)</label>`
+    : `<label>Jenis</label><select id="k0" style="width:100%"><option value="in">Kas masuk (modal, setoran)</option><option value="out">Kas keluar (tarik kas)</option></select><label>Jumlah (Rp)</label>`}
+    <input id="k1" type="number" step="any" style="width:100%">
+    <label>Catatan</label><input id="k2" placeholder="${set ? 'mis. saldo awal' : 'mis. tambahan modal'}" style="width:100%">
+    <div class="row" style="margin-top:16px"><button class="b" onclick="saveKas('${mode}')">Simpan</button><button class="g" onclick="$('#dlg').close()">Batal</button></div>`;
+  $('#dlg').showModal();
+}
+function saveKas(mode) {
+  const v = parseFloat($('#k1').value); if (isNaN(v)) { toast('Isi jumlah'); return; }
+  let amt, note = $('#k2').value.trim();
+  if (mode === 'set') {
+    amt = Math.round((v - saldoKas()) * 100) / 100;
+    if (!amt) { toast('Saldo sudah sesuai'); $('#dlg').close(); return; }
+    note = note || (db.kas.length ? 'Penyesuaian saldo' : 'Saldo awal');
+  } else {
+    if (!(v > 0)) { toast('Jumlah harus lebih dari 0'); return; }
+    amt = $('#k0').value === 'out' ? -v : v; note = note || (amt > 0 ? 'Kas masuk' : 'Kas keluar');
+  }
+  db.kas.push({id:uid(), t:Date.now(), amt, note}); save(); $('#dlg').close(); render(); toast('Saldo diperbarui');
+}
+function delKas(id) { if (confirm('Hapus catatan kas ini?')) { db.kas = db.kas.filter(k => k.id !== id); save(); render(); } }
+
+/* ---------- BACKUP ---------- */
+function vData() {
+  return `<h2>Backup &amp; pemulihan</h2><div class="card">
+    <p>Data tersimpan di browser perangkat ini. Unduh backup secara berkala, terutama sebelum membersihkan data browser atau berpindah perangkat.</p>
+    <div class="row"><button class="b" onclick="dl('backup-rams-chick-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(db),'application/json')">Unduh backup (JSON)</button>
+    <label class="g" style="margin:0;display:inline-block;border:1px solid var(--bd);border-radius:6px;padding:7px 12px;cursor:pointer;color:var(--tx)">Pulihkan dari file
+    <input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label>
+    <button class="g d" onclick="resetAll()">Hapus semua data</button></div></div>`;
+}
+function restore(f) {
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d.ing || !d.prod || !d.tx) throw 0;
+      d.exp = d.exp || []; d.cfg = d.cfg || db.cfg; d.users = d.users || db.users; d.cust = d.cust || []; d.opp = d.opp || []; d.kas = d.kas || [];
+      if (!confirm('Data saat ini akan diganti dengan isi backup. Lanjutkan?')) return;
+      db = d; save(); cart = {}; render(); toast('Data berhasil dipulihkan');
+    } catch (e) { alert('File backup tidak valid'); }
+  };
+  r.readAsText(f);
+}
+function resetAll() {
+  if (confirm('Hapus semua bahan, produk, dan transaksi? Tindakan ini tidak bisa dibatalkan.')) { db = {ing:[], prod:[], tx:[], exp:[], cust:[], opp:[], kas:[], cfg:db.cfg, users:db.users}; save(); cart = {}; render(); }
+}
+
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+(async () => {
+  if (!db.users || db.users.length < 2) {
+    db.users = [await mkUser('Pemilik', 'pemilik', 'owner', 'ramschick'), await mkUser('Kasir', 'kasir', 'kasir', 'kasir123')];
+    save();
+  }
+  me = db.users.find(u => u.id === localStorage.getItem(SESSION)) || null;
+  boot();
+  if (sy) syncStart();
+})();
+</script>
+</body>
+</html>
