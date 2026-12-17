@@ -138,12 +138,19 @@ const APPS = [
   {id:'set', name:'Pengaturan', ico:'⚙️', menus:[['printer','Struk & printer'],['bayar','Metode pembayaran','o'],['akunu','Akun','o'],['sync','Sinkronisasi','o'],['data','Backup','o']]}
 ];
 const VIEWS = {kasir:()=>vKasir(), riwayat:()=>vRiwayat(), stok:()=>vStok(), produk:()=>vProduk(), pengeluaran:()=>vExp(), laporan:()=>vLap(), pipeline:()=>vPipe(), pelanggan:()=>vPel(), data:()=>vData(), printer:()=>vPrn(), akunu:()=>vAkun(), bayar:()=>vBayar(), kas:()=>vKas(), sync:()=>vSync()};
-const menusOf = a => a.menus.filter(m => isOwner() || m[2] !== 'o');
-function go(a, t) { app = a; tab = a ? (t || menusOf(APPS.find(x => x.id === a))[0][0]) : null; render(); }
+const roleName = u => ({owner:'Pemilik', kasir:'Kasir', investor:'Investor'}[u.role] || u.role);
+const canSee = m => isOwner() || (me && me.role === 'investor' ? m[0] === 'laporan' : m[2] !== 'o');
+const menusOf = a => a.menus.filter(canSee);
+function go(a, t) {
+  if (a) { const ms = menusOf(APPS.find(x => x.id === a)); if (!ms.length) return; t = t || ms[0][0]; if (!ms.some(m => m[0] === t)) return; }
+  app = a; tab = a ? t : null; render();
+}
 function render() {
-  $('#who').innerHTML = me ? `<span style="opacity:.8">${esc(me.name)} (${isOwner() ? 'Pemilik' : 'Kasir'})</span><button class="g" style="color:inherit;border-color:#8886" onclick="logout()">Keluar</button>` : '';
+  $('#who').innerHTML = me ? `<span style="opacity:.8">${esc(me.name)} (${roleName(me)})</span><button class="g" style="color:inherit;border-color:#8886" onclick="logout()">Keluar</button>` : '';
   if (!me) return;
   const A = APPS.find(x => x.id === app);
+  if (A && !menusOf(A).length) { app = null; return render(); }
+  if (A && !menusOf(A).some(m => m[0] === tab)) tab = menusOf(A)[0][0];
   $('#nav').innerHTML = A ? `<button onclick="go(null)">⌂ Beranda</button><span class="crumb">${A.name}</span>` +
     menusOf(A).map(m => `<button class="${tab === m[0] ? 'on' : ''}" onclick="tab='${m[0]}';render()">${m[1]}</button>`).join('') : '';
   $('#view').innerHTML = A ? VIEWS[tab]() : vHome();
@@ -644,12 +651,14 @@ async function doLogin() {
 }
 function logout() { me = null; cart = {}; cartCust = ''; localStorage.removeItem(SESSION); boot(); }
 function vAkun() {
-  return `<h2>Akun pengguna</h2><div class="pos" style="grid-template-columns:1fr 1fr">${db.users.map((u, k) => `<div class="card"><b>${u.role === 'owner' ? 'Pemilik' : 'Kasir'}</b> ${u.def ? '<span class="tag low">password bawaan</span>' : ''}
+  return `<h2>Akun pengguna</h2><div class="pos" style="grid-template-columns:1fr 1fr">${db.users.map((u, k) => `<div class="card"><b>${roleName(u)}</b> ${u.def ? '<span class="tag low">password bawaan</span>' : ''}
     <label>Nama tampilan</label><input id="a${k}n" value="${esc(u.name)}" style="width:100%">
     <label>Nama pengguna (untuk login)</label><input id="a${k}u" value="${esc(u.user)}" autocapitalize="off" style="width:100%">
     <label>Password baru (kosongkan jika tidak diganti)</label><input id="a${k}p" type="password" autocomplete="new-password" style="width:100%">
-    <div style="margin-top:14px"><button class="b" onclick="saveAkun(${k})">Simpan</button></div></div>`).join('')}</div>
-    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer.</p>
+    <div class="row" style="margin-top:14px"><button class="b" onclick="saveAkun(${k})">Simpan</button>${u.role === 'investor' ? `<button class="g d" onclick="delInvestor('${u.id}')">Hapus</button>` : ''}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:14px"><h2>Tambah investor</h2><p class="mut" style="margin-top:0">Investor hanya bisa melihat Laporan dan tidak bisa mengubah apa pun.</p>
+    <div class="row"><input id="iv1" placeholder="Nama" style="flex:1;min-width:130px"><input id="iv2" placeholder="Nama pengguna" autocapitalize="off" style="flex:1;min-width:130px"><input id="iv3" type="password" placeholder="Password (min. 4)" autocomplete="new-password" style="flex:1;min-width:130px"><button class="b" onclick="addInvestor()">Tambah</button></div></div>
+    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer. Investor hanya bisa membuka Laporan.</p>
     <p class="mut">${sy ? 'Nama pengguna dan password otomatis sama di semua perangkat yang tersambung. Perubahan di sini langsung berlaku di perangkat lain.' : 'Aktifkan Sinkronisasi agar nama pengguna dan password sama di semua perangkat.'}</p>`;
 }
 async function saveAkun(k) {
@@ -661,6 +670,16 @@ async function saveAkun(k) {
   if (pw) { u.salt = uid() + uid(); u.hash = await hashPw(u.salt, pw); u.def = false; }
   save(); toast('Akun tersimpan'); render();
 }
+
+async function addInvestor() {
+  const name = $('#iv1').value.trim(), user = $('#iv2').value.trim(), pw = $('#iv3').value;
+  if (!name || !user) { toast('Nama dan nama pengguna wajib diisi'); return; }
+  if (db.users.some(x => x.user.toLowerCase() === user.toLowerCase())) { toast('Nama pengguna sudah dipakai'); return; }
+  if (pw.length < 4) { toast('Password minimal 4 karakter'); return; }
+  const u = await mkUser(name, user, 'investor', pw); u.def = false;
+  db.users.push(u); save(); render(); toast('Akun investor dibuat');
+}
+function delInvestor(id) { if (confirm('Hapus akun investor ini?')) { db.users = db.users.filter(u => u.id !== id); save(); render(); } }
 
 /* ---------- EXCEL (.xlsx tanpa library) ---------- */
 const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
