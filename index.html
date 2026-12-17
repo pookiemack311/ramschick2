@@ -139,7 +139,7 @@ const APPS = [
 ];
 const VIEWS = {kasir:()=>vKasir(), riwayat:()=>vRiwayat(), stok:()=>vStok(), produk:()=>vProduk(), pengeluaran:()=>vExp(), laporan:()=>vLap(), pipeline:()=>vPipe(), pelanggan:()=>vPel(), data:()=>vData(), printer:()=>vPrn(), akunu:()=>vAkun(), bayar:()=>vBayar(), kas:()=>vKas(), sync:()=>vSync()};
 const roleName = u => ({owner:'Pemilik', kasir:'Kasir', investor:'Investor'}[u.role] || u.role);
-const canSee = m => isOwner() || (me && me.role === 'investor' ? m[0] === 'laporan' : m[2] !== 'o');
+const canSee = m => isOwner() || (me && me.role === 'investor' ? false : m[2] !== 'o');
 const menusOf = a => a.menus.filter(canSee);
 function go(a, t) {
   if (a) { const ms = menusOf(APPS.find(x => x.id === a)); if (!ms.length) return; t = t || ms[0][0]; if (!ms.some(m => m[0] === t)) return; }
@@ -148,6 +148,7 @@ function go(a, t) {
 function render() {
   $('#who').innerHTML = me ? `<span style="opacity:.8">${esc(me.name)} (${roleName(me)})</span><button class="g" style="color:inherit;border-color:#8886" onclick="logout()">Keluar</button>` : '';
   if (!me) return;
+  if (me.role === 'investor') { $('#nav').innerHTML = ''; $('#view').innerHTML = vInvestor(); return; }
   const A = APPS.find(x => x.id === app);
   if (A && !menusOf(A).length) { app = null; return render(); }
   if (A && !menusOf(A).some(m => m[0] === tab)) tab = menusOf(A)[0][0];
@@ -656,9 +657,9 @@ function vAkun() {
     <label>Nama pengguna (untuk login)</label><input id="a${k}u" value="${esc(u.user)}" autocapitalize="off" style="width:100%">
     <label>Password baru (kosongkan jika tidak diganti)</label><input id="a${k}p" type="password" autocomplete="new-password" style="width:100%">
     <div class="row" style="margin-top:14px"><button class="b" onclick="saveAkun(${k})">Simpan</button>${u.role === 'investor' ? `<button class="g d" onclick="delInvestor('${u.id}')">Hapus</button>` : ''}</div></div>`).join('')}</div>
-    <div class="card" style="margin-top:14px"><h2>Tambah investor</h2><p class="mut" style="margin-top:0">Investor hanya bisa melihat Laporan dan tidak bisa mengubah apa pun.</p>
+    <div class="card" style="margin-top:14px"><h2>Tambah investor</h2><p class="mut" style="margin-top:0">Investor hanya bisa melihat laporan penjualan (tanpa pengeluaran, laba, stok, atau kas) dan langsung masuk ke halaman itu saat login. Tidak bisa mengubah apa pun.</p>
     <div class="row"><input id="iv1" placeholder="Nama" style="flex:1;min-width:130px"><input id="iv2" placeholder="Nama pengguna" autocapitalize="off" style="flex:1;min-width:130px"><input id="iv3" type="password" placeholder="Password (min. 4)" autocomplete="new-password" style="flex:1;min-width:130px"><button class="b" onclick="addInvestor()">Tambah</button></div></div>
-    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer. Investor hanya bisa membuka Laporan.</p>
+    <p class="mut">Pemilik bisa membuka semua menu. Kasir hanya bisa membuka Penjualan, Pelanggan, dan pengaturan printer. Investor hanya melihat laporan penjualan.</p>
     <p class="mut">${sy ? 'Nama pengguna dan password otomatis sama di semua perangkat yang tersambung. Perubahan di sini langsung berlaku di perangkat lain.' : 'Aktifkan Sinkronisasi agar nama pengguna dan password sama di semua perangkat.'}</p>`;
 }
 async function saveAkun(k) {
@@ -680,6 +681,60 @@ async function addInvestor() {
   db.users.push(u); save(); render(); toast('Akun investor dibuat');
 }
 function delInvestor(id) { if (confirm('Hapus akun investor ini?')) { db.users = db.users.filter(u => u.id !== id); save(); render(); } }
+
+/* ---------- TAMPILAN INVESTOR (hanya laporan penjualan) ---------- */
+function chartSales(bs) {
+  const W = 720, H = 270, L = 52, T = 12, B = 28, iw = W - L - 8, ih = H - T - B, gw = iw / bs.length, bw = Math.min(34, gw * 0.6);
+  const max = Math.max(1, ...bs.map(b => b.sale)); let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ih * (1 - i / 4);
+    g += `<line x1="${L}" x2="${W - 8}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mut)">${short(max * i / 4)}</text>`;
+  }
+  bs.forEach((b, i) => {
+    const x = L + gw * i + gw / 2, h = b.sale / max * ih;
+    g += `<rect x="${x - bw / 2}" y="${T + ih - h}" width="${bw}" height="${h}" rx="2" fill="var(--ac)"><title>${b.label}: ${rp(b.sale)}</title></rect><text x="${x}" y="${H - 9}" text-anchor="middle" font-size="11" fill="var(--mut)">${b.label}</text>`;
+  });
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px" role="img" aria-label="Grafik penjualan">${g}</svg></div>`;
+}
+function salesData() {
+  const bs = buckets(rep), map = {}, pm = {}; bs.forEach(b => { b.n = 0; map[b.key] = b; });
+  db.tx.forEach(t => {
+    const b = map[bk(new Date(t.time), rep)]; if (!b) return;
+    b.sale += t.total; b.n++;
+    t.items.forEach(i => { const p = pm[i.name] = pm[i.name] || {q:0, r:0}; p.q += i.qty; p.r += i.qty * i.price; });
+  });
+  return {bs, map, pm};
+}
+function vInvestor() {
+  const {bs, map, pm} = salesData(), S = bs.reduce((s, b) => s + b.sale, 0), N = bs.reduce((s, b) => s + b.n, 0);
+  const modes = [['h','Harian'],['m','Mingguan'],['b','Bulanan'],['t','Tahunan']];
+  const span = {h:'14 hari terakhir', m:'12 minggu terakhir', b:'12 bulan terakhir', t:'5 tahun terakhir'}[rep];
+  const rows = bs.slice().reverse().map(b => `<tr><td>${b.label}</td><td class="n">${b.n}</td><td class="n">${rp(b.sale)}</td></tr>`).join('');
+  const top = Object.keys(pm).sort((a, b) => pm[b].q - pm[a].q).slice(0, 8).map(n => `<tr><td>${esc(n)}</td><td class="n">${pm[n].q}</td><td class="n">${rp(pm[n].r)}</td></tr>`).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">Laporan penjualan</h2>
+    ${modes.map(m => `<button class="g ${rep === m[0] ? 'on' : ''}" onclick="rep='${m[0]}';render()">${m[1]}</button>`).join('')}<button class="b" onclick="exportInvestor()">Unduh Excel</button></div>
+    <p class="mut" style="margin:0 0 10px">Periode: ${span}.</p>
+    <div class="stats"><div class="card"><span class="mut">Total penjualan</span><b>${rp(S)}</b></div>
+    <div class="card"><span class="mut">Jumlah transaksi</span><b>${N}</b></div>
+    <div class="card"><span class="mut">Rata-rata per transaksi</span><b>${rp(N ? S / N : 0)}</b></div></div>
+    <div class="card" style="margin-bottom:14px">${chartSales(bs)}</div>
+    <div class="card" style="overflow:auto;margin-bottom:14px"><table><tr><th>Periode</th><th class="n">Transaksi</th><th class="n">Penjualan</th></tr>${rows}</table></div>
+    <div class="pos" style="grid-template-columns:1fr 1fr"><div class="card" style="overflow:auto"><h2>Menu terlaris</h2><table><tr><th>Menu</th><th class="n">Terjual</th><th class="n">Omzet</th></tr>${top || '<tr><td colspan="3" class="mut">Belum ada data.</td></tr>'}</table></div>
+    <div>${payCard(map).replace('margin-top:14px', 'margin-top:0')}</div></div>`;
+}
+function exportInvestor() {
+  const {bs, pm} = salesData(), mode = {h:'Harian', m:'Mingguan', b:'Bulanan', t:'Tahunan'}[rep];
+  const keys = {}; bs.forEach(b => keys[b.key] = 1);
+  const det = [['Tanggal','No','Metode','Menu','Jumlah','Harga','Subtotal']];
+  db.tx.slice().reverse().forEach(t => { if (!keys[bk(new Date(t.time), rep)]) return; t.items.forEach(i => det.push([fmtT(t.time), t.id.slice(0, 6).toUpperCase(), t.pay || '', i.name, i.qty, i.price, i.qty * i.price])); });
+  const sum = [['Periode ' + mode, 'Transaksi', 'Penjualan']]; let S = 0, N = 0;
+  bs.forEach(b => { sum.push([b.label, b.n, b.sale]); S += b.sale; N += b.n; });
+  const tot = ['TOTAL', N, S]; tot.b = 1; sum.push(tot);
+  const top = [['Menu','Terjual','Omzet']].concat(Object.keys(pm).sort((a, b) => pm[b].q - pm[a].q).map(n => [n, pm[n].q, pm[n].r]));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(xlsxBlob([{name:'Ringkasan', rows:sum}, {name:'Menu terlaris', rows:top}, {name:'Penjualan', rows:det}]));
+  a.download = `RAMS-Chick-Penjualan-${mode}-${ymd(new Date())}.xlsx`; a.click(); toast('Laporan Excel diunduh');
+}
 
 /* ---------- EXCEL (.xlsx tanpa library) ---------- */
 const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
